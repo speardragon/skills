@@ -17,6 +17,7 @@
     "./skills/herdr-cli",
     "./skills/logs",
     "./skills/notion-presentation",
+    "./skills/plan-trim",
     "./skills/setup",
     "./skills/setup-matt-pocock-skills",
     "./skills/stack-diagram",

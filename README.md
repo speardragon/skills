@@ -30,6 +30,7 @@
 | `korean-nominal-style`     | 한글 개발 문장을 의미 보존한 채 간결한 개조식으로 변환        |
 | `logs`                     | Vercel 배포 로그 조회·분석                                    |
 | `notion-presentation`      | 콘텐츠를 Notion 프레젠테이션 모드용 슬라이드 문서로 구성      |
+| `plan-trim`                | 구현 플랜 문서를 코드베이스와 대조해 과한 구현 계획(불필요 기능·추상화·의존성)을 쳐냄 |
 | `react-best-practices`     | Vercel 엔지니어링 React/Next.js 성능 최적화 가이드 (8개 카테고리 70개 규칙) |
 | `review-respond`           | PR 리뷰 코멘트 대응 — 코드로 검증 → 수정 → 답글 → resolve    |
 | `setup`                    | Vercel CLI 설치·로그인·프로젝트 연결·환경변수 설정            |
