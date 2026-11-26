@@ -19,6 +19,12 @@
       "skillPath": "skills/agent-desktop/SKILL.md",
       "computedHash": "1bbac8bc47718967a3929627698c8d2f1630cf88b4382ccc24f97683a86affae"
     },
+    "anatomy": {
+      "source": "wheresryan22/anatomy",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "83daf40cd505d65b0edba3e699f366d59df9b562af0fbcd21ce46bbba1c83a22"
+    },
     "aside-browser": {
       "source": "aside.com",
       "sourceType": "cli",
