@@ -27,6 +27,7 @@
 | `html-prototype`           | 인터랙티브 HTML 목업·프로토타입                               |
 | `html-diagram`             | 아키텍처·시퀀스·상태 등 HTML 다이어그램                       |
 | `html-plan`                | 원본 내용을 보존한 HTML 플랜·로드맵 문서                      |
+| `hwp-read`                 | 한글(.hwp·.hwpx) 문서를 로컬에서 Markdown으로 변환해 읽기 — 메일 첨부 공문 등 (unhwp) |
 | `i-have-adhd`              | ADHD 독자용 출력 형식 — 다음 행동 우선, 번호 매기기, 군더더기 제거 |
 | `korean-nominal-style`     | 한글 개발 문장을 의미 보존한 채 간결한 개조식으로 변환        |
 | `logs`                     | Vercel 배포 로그 조회·분석                                    |
