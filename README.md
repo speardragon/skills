@@ -31,6 +31,7 @@
 | `i-have-adhd`              | ADHD 독자용 출력 형식 — 다음 행동 우선, 번호 매기기, 군더더기 제거 |
 | `korean-nominal-style`     | 한글 개발 문장을 의미 보존한 채 간결한 개조식으로 변환        |
 | `logs`                     | Vercel 배포 로그 조회·분석                                    |
+| `naver-vpn`                | NAVER Cloud SSL VPN(macOS) 연결·해제·프로필 전환 — CDP 조작, Keychain 비밀번호, Gmail·문자 OTP, 첫 사용 온보딩, 조작 중 화면 glow |
 | `notion-presentation`      | 콘텐츠를 Notion 프레젠테이션 모드용 슬라이드 문서로 구성      |
 | `ondo-card`                | 인스타그램 온도 매거진(@ondo_magazine) 카드뉴스 제작 — 29CM·무신사·이케아에서 실제 상품을 찾아 1080×1440 카드 6장과 캡션 생성 |
 | `plan-trim`                | 구현 플랜 문서를 코드베이스와 대조해 과한 구현 계획(불필요 기능·추상화·의존성)을 쳐냄 |
