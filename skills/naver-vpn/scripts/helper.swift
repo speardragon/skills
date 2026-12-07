@@ -2,6 +2,8 @@
 // 비밀값은 stdout·argv에 나오지 않는다. 모든 출력은 JSON 한 줄.
 //
 // usage:
+//   helper secret-form < {"title","fields":[{account,title,hint,group,verifySystem}]}
+//                                                                여러 비밀번호를 한 창에서(붙여넣기·보기·모두 같음) → Keychain
 //   helper secret-prompt <account> <message> [--verify-system]   macOS 입력창(가림) → Keychain 저장
 //   helper secret-store <account>                                stdin 값 → Keychain 저장(기존 항목 이전용)
 //   helper secret-has <account>                                  {"exists":bool}
@@ -66,9 +68,25 @@ func verifySystemPassword(_ password: String) -> Bool {
   return (try? record.verifyPassword(password)) != nil
 }
 
+// 메뉴 막대 없는 accessory 앱은 ⌘V 등 편집 단축키를 처리할 메뉴가 없어 붙여넣기가 안 됨 — 숨은 편집 메뉴를 단다
+func installEditMenu() {
+  let main = NSMenu()
+  let editItem = NSMenuItem()
+  let edit = NSMenu(title: "Edit")
+  for (title, action, key) in [("Undo", Selector(("undo:")), "z"), ("Cut", #selector(NSText.cut(_:)), "x"),
+                               ("Copy", #selector(NSText.copy(_:)), "c"), ("Paste", #selector(NSText.paste(_:)), "v"),
+                               ("Select All", #selector(NSText.selectAll(_:)), "a")] {
+    edit.addItem(NSMenuItem(title: title, action: action, keyEquivalent: key))
+  }
+  editItem.submenu = edit
+  main.addItem(editItem)
+  NSApplication.shared.mainMenu = main
+}
+
 func promptSecret(message: String, error: String?) -> String? {
   let app = NSApplication.shared
   app.setActivationPolicy(.accessory)
+  installEditMenu()
   app.activate(ignoringOtherApps: true)
   let alert = NSAlert()
   alert.messageText = "naver-vpn 설정"
@@ -82,6 +100,153 @@ func promptSecret(message: String, error: String?) -> String? {
   alert.window.level = .floating
   guard alert.runModal() == .alertFirstButtonReturn else { return nil }
   return field.stringValue
+}
+
+// MARK: Form — 여러 비밀번호를 한 창에서
+
+struct FormField { let account: String; let title: String; let hint: String; let group: String; let verifySystem: Bool }
+
+final class SecretRow {
+  let field: FormField
+  let label: NSTextField
+  let secure = NSSecureTextField()
+  let plain = NSTextField()
+  let eye: NSButton
+  let row: NSStackView
+  var revealed = false
+  init(_ f: FormField, exists: Bool) {
+    field = f
+    label = NSTextField(labelWithString: f.title)
+    label.font = .boldSystemFont(ofSize: 12)
+    let hint = NSTextField(labelWithString: f.hint + (exists ? "  ·  ✓ 저장됨" : ""))
+    hint.font = .systemFont(ofSize: 11); hint.textColor = .secondaryLabelColor
+    let placeholder = exists ? "저장됨 — 바꿀 때만 입력(비우면 유지)" : "붙여넣기(⌘V) 또는 입력"
+    for t in [secure as NSTextField, plain] {
+      t.placeholderString = placeholder
+      t.translatesAutoresizingMaskIntoConstraints = false
+      t.widthAnchor.constraint(equalToConstant: 300).isActive = true
+    }
+    plain.isHidden = true
+    eye = NSButton(title: "👁", target: nil, action: nil)
+    eye.bezelStyle = .inline
+    eye.toolTip = "입력값 보기/숨기기"
+    let input = NSStackView(views: [secure, plain, eye])
+    input.spacing = 6
+    let texts = NSStackView(views: [label, hint])
+    texts.orientation = .vertical; texts.alignment = .leading; texts.spacing = 1
+    row = NSStackView(views: [texts, input])
+    row.orientation = .vertical; row.alignment = .leading; row.spacing = 4
+    eye.target = self; eye.action = #selector(toggle)
+  }
+  var value: String { revealed ? plain.stringValue : secure.stringValue }
+  @objc func toggle() {
+    if revealed { secure.stringValue = plain.stringValue } else { plain.stringValue = secure.stringValue }
+    revealed.toggle()
+    secure.isHidden = revealed; plain.isHidden = !revealed
+    row.window?.makeFirstResponder(revealed ? plain : secure)
+  }
+}
+
+final class FormController: NSObject {
+  let window: NSWindow
+  var rows: [SecretRow] = []
+  let same = NSButton(checkboxWithTitle: "모든 VPN 비밀번호가 같음 — 첫 칸 값을 모든 VPN에 저장", target: nil, action: nil)
+  let error = NSTextField(labelWithString: "")
+  var result: [String: Any] = ["ok": false, "error": "cancelled"]
+
+  init(title: String, fields: [FormField]) {
+    window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 200), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    super.init()
+    window.title = title
+    window.level = .floating
+    let intro = NSTextField(wrappingLabelWithString: "비밀번호를 붙여넣고 저장하세요. 값은 이 Mac의 Keychain에만 저장되고 에이전트에게 보이지 않습니다.")
+    intro.preferredMaxLayoutWidth = 340
+    var views: [NSView] = [intro]
+    rows = fields.map { SecretRow($0, exists: secretExists($0.account)) }
+    let vpnRows = rows.filter { $0.field.group == "vpn" }
+    if vpnRows.count > 1 { same.target = self; same.action = #selector(syncSame); views.append(same) }
+    views += rows.map { $0.row }
+    error.textColor = .systemRed; error.isHidden = true
+    error.preferredMaxLayoutWidth = 340
+    views.append(error)
+    let cancel = NSButton(title: "취소", target: self, action: #selector(cancelled))
+    cancel.keyEquivalent = "\u{1b}"
+    let save = NSButton(title: "저장", target: self, action: #selector(saved))
+    save.keyEquivalent = "\r"
+    let buttons = NSStackView(views: [cancel, save])
+    views.append(buttons)
+    let stack = NSStackView(views: views)
+    stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 12
+    stack.edgeInsets = NSEdgeInsets(top: 18, left: 20, bottom: 18, right: 20)
+    buttons.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: -20).isActive = true
+    window.contentView = stack
+    window.setContentSize(stack.fittingSize)
+    window.center()
+  }
+
+  @objc func syncSame() {
+    let on = same.state == .on
+    let vpn = rows.filter { $0.field.group == "vpn" }
+    for (i, r) in vpn.enumerated() where i > 0 { r.row.isHidden = on }
+    vpn.first?.label.stringValue = on ? "VPN 비밀번호 (모든 VPN)" : vpn.first!.field.title
+    window.setContentSize(window.contentView!.fittingSize)
+  }
+
+  func fail(_ message: String) {
+    error.stringValue = "⚠️ " + message; error.isHidden = false
+    window.setContentSize(window.contentView!.fittingSize)
+  }
+
+  @objc func saved() {
+    let vpn = rows.filter { $0.field.group == "vpn" }
+    let sharedValue = same.state == .on ? vpn.first?.value ?? "" : nil
+    var plan: [(SecretRow, String)] = []
+    for r in rows {
+      let v = (r.field.group == "vpn" && sharedValue != nil) ? sharedValue! : r.value
+      if v.isEmpty {
+        if !secretExists(r.field.account) { return fail("\(r.field.title) 값이 비어 있습니다.") }
+        continue
+      }
+      if v.contains("\n") { return fail("\(r.field.title) 값에 줄바꿈이 있습니다.") }
+      if r.field.verifySystem && !verifySystemPassword(v) { return fail("Mac 로그인 암호가 맞지 않습니다.") }
+      plan.append((r, v))
+    }
+    var stored: [String] = []
+    for (r, v) in plan {
+      guard storeSecret(r.field.account, v) == errSecSuccess else { return fail("\(r.field.title) 저장 실패(Keychain).") }
+      stored.append(r.field.account)
+    }
+    let kept = rows.map { $0.field.account }.filter { !stored.contains($0) }
+    result = ["ok": true, "stored": stored, "kept": kept]
+    NSApp.stop(nil)
+  }
+
+  @objc func cancelled() { NSApp.stop(nil) }
+}
+
+extension FormController: NSWindowDelegate {
+  func windowWillClose(_ notification: Notification) { NSApp.stop(nil) }
+}
+
+// stdin JSON: {"title": "...", "fields": [{"account","title","hint","group":"vpn"|"system","verifySystem":bool}]}
+func runForm() -> Never {
+  guard let obj = try? JSONSerialization.jsonObject(with: FileHandle.standardInput.readDataToEndOfFile()) as? [String: Any],
+        let raw = obj["fields"] as? [[String: Any]], !raw.isEmpty
+  else { out(["ok": false, "error": "stdin JSON {title, fields[]} required"], code: 64) }
+  let fields = raw.map { FormField(account: $0["account"] as? String ?? "", title: $0["title"] as? String ?? "",
+                                   hint: $0["hint"] as? String ?? "", group: $0["group"] as? String ?? "vpn",
+                                   verifySystem: $0["verifySystem"] as? Bool ?? false) }
+  guard fields.allSatisfy({ !$0.account.isEmpty }) else { out(["ok": false, "error": "every field needs account"], code: 64) }
+  let app = NSApplication.shared
+  app.setActivationPolicy(.accessory)
+  installEditMenu()
+  let c = FormController(title: obj["title"] as? String ?? "naver-vpn 비밀번호", fields: fields)
+  c.window.delegate = c
+  app.activate(ignoringOtherApps: true)
+  c.window.makeKeyAndOrderFront(nil)
+  c.window.makeFirstResponder(c.rows.first?.secure)
+  app.run()
+  out(c.result, code: (c.result["ok"] as? Bool) == true ? 0 : 1)
 }
 
 // MARK: Messages DB
@@ -163,6 +328,9 @@ case "secret-prompt":
     out(["ok": status == errSecSuccess, "account": args[2], "verified": verify, "status": Int(status)], code: status == errSecSuccess ? 0 : 1)
   }
   out(["ok": false, "error": error ?? "failed"], code: 1)
+
+case "secret-form":
+  runForm()
 
 case "secret-store":
   guard args.count >= 3 else { out(["ok": false, "error": "usage: secret-store <account>"], code: 64) }

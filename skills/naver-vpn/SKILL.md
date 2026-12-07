@@ -12,7 +12,7 @@ NAVER Cloud SSL VPN 앱 하나에 대한 절차다. 기본은 **CDP 방식**(마
 ## 절대 규칙 (비밀번호)
 
 - 비밀번호 값을 읽거나 출력하는 명령을 쓰지 않는다. 금지: `security ... -w`를 직접 실행, 클립보드 읽기, 값을 명령 인자로 전달, CDP로 비밀번호란 `value` 읽기.
-- **사용자에게 비밀번호를 채팅으로 묻지 않는다.** 받아야 하면 `helper.sh secret-prompt`(macOS 입력창 → Keychain)를 쓴다. 사용자가 채팅에 비밀번호를 적으면 쓰지 말고, 입력창으로 다시 넣게 안내한다.
+- **사용자에게 비밀번호를 채팅으로 묻지 않는다.** 받아야 하면 `vpn-config.mjs passwords`(macOS 입력창 → Keychain)를 쓴다. 사용자가 채팅에 비밀번호를 적으면 쓰지 말고, 입력창으로 다시 넣게 안내한다.
 - VPN 비밀번호는 `vpn-cdp.mjs login`(대체 방식은 `paste-password.sh`)으로만, Mac 암호는 `admin-auth.sh`로만 넣는다.
 - 입력 직후에는 스크린샷을 찍지 않는다. 결과는 `vpn-cdp.mjs state`/`wait`로 확인한다.
 
@@ -45,7 +45,7 @@ NAVER Cloud SSL VPN 앱 하나에 대한 절차다. 기본은 **CDP 방식**(마
 
 1. `node $S/vpn-config.mjs doctor`.
 2. `config`가 실패면(설정 없음) **온보딩**부터. 사용자에게 "처음 한 번만 설정하면 다음부터 바로 쓸 수 있다"고 알린다.
-3. 다른 항목이 실패면 그 항목의 `fix`대로 고친다(Keychain 항목 없음 → 해당 `secret-prompt`, 권한 없음 → 사용자에게 설정 위치 안내). `debug-port` 실패는 연결 절차에서 `launch-debug.sh`가 처리하므로 무시한다.
+3. 다른 항목이 실패면 그 항목의 `fix`대로 고친다(Keychain 항목 없음 → `vpn-config.mjs passwords`, 권한 없음 → 사용자에게 설정 위치 안내). `debug-port` 실패는 연결 절차에서 `launch-debug.sh`가 처리하므로 무시한다.
 
 ## 온보딩
 
@@ -58,24 +58,27 @@ NAVER Cloud SSL VPN 앱 하나에 대한 절차다. 기본은 **CDP 방식**(마
    - `imessage`·`both`: `$S/helper.sh otp-senders --days 30`으로 최근 6자리 코드를 보낸 번호를 찾아(`mentionsVPN: true` 우선) 보낸 번호로 제안한다. 코드는 출력되지 않는다. `imessage.readable: false`면 전체 디스크 접근 권한을, `messageCount: 0`이면 iPhone "문자 메시지 전달"을 먼저 안내한다. 번호를 모르면 비워 둔다(첫 연결 뒤 `otp-senders`로 채운다).
    - `gmail`: Gmail 커넥터(`search_threads`)를 쓸 수 있어야 한다. 보낸 사람은 기본값 `dl_sslvpn_otp@navercorp.com`.
 5. **설정 저장**: `echo '<JSON>' | node $S/vpn-config.mjs write`. 응답의 `errors`가 있으면 고쳐서 다시.
-6. **VPN 비밀번호 (프로필마다)**: 사용자에게 "곧 뜨는 macOS 입력창에 입력해 달라"고 알린 뒤 프로필마다 한 번씩:
+6. **비밀번호 (한 창에서)**: `discover`의 `keychain.legacy`에 이전 항목이 있으면 먼저 "기존 값을 옮길까요?"라고 묻고, 그렇다면 해당 항목만 옮긴다(값은 파이프로만 흐른다):
    ```bash
-   $S/helper.sh secret-prompt vpn:<별칭> "<VPN 이름> VPN 비밀번호 (아이디 <아이디>)"
+   security find-generic-password -s <service> -a <account> -w | $S/helper.sh secret-store vpn:<별칭>   # kind: vpn
+   security find-generic-password -s <service> -a <account> -w | $S/helper.sh secret-store system        # kind: system
    ```
-   `discover`의 `keychain.legacy`에 이전 항목(`kind: vpn`)이 있으면 먼저 "기존 비밀번호를 이 VPN에 그대로 쓸까요?"라고 묻고, 그렇다면 입력창 대신 옮긴다(값은 파이프로만 흐른다):
+   그다음 사용자에게 "곧 뜨는 창에 VPN별 비밀번호와 Mac 암호를 붙여넣어 달라(⌘V, 👁로 확인 가능, 모두 같으면 체크박스)"고 알리고:
    ```bash
-   security find-generic-password -s <service> -a <account> -w | $S/helper.sh secret-store vpn:<별칭>
+   node $S/vpn-config.mjs passwords
    ```
-7. **Mac 로그인 암호**: `$S/helper.sh secret-prompt system "Mac 로그인 암호 (VPN 연결 때 뜨는 관리자 인증 창에 입력)" --verify-system`. 입력창이 암호를 검증하고, 틀리면 3번까지 다시 묻는다. 기존 항목(`kind: system`)이 있으면 6단계처럼 옮겨도 된다.
+   - 설정된 프로필마다 칸(VPN 이름·별칭·아이디 표시)과 Mac 로그인 암호 칸이 한 창에 뜬다. 이미 저장된 칸은 "✓ 저장됨"으로 표시되고, 비워 두면 기존 값을 유지한다.
+   - "모든 VPN 비밀번호가 같음"을 체크하면 첫 칸 값을 모든 VPN에 저장한다.
+   - Mac 암호는 저장 전에 검증하고, 틀리면 창을 닫지 않고 오류를 보여 준다.
+   - 결과 `{"ok":true,"stored":[…],"kept":[…]}`. `cancelled`면 사용자가 취소한 것이니 다시 띄울지 묻는다.
+7. **VPN 비밀번호 확인**: 입력창은 VPN 비밀번호가 맞는지 알 수 없다. 9단계 시험 연결의 로그인에서 "아이디 또는 비밀번호가 올바르지 않습니다"가 나오면 그 프로필만 `node $S/vpn-config.mjs passwords <별칭>`으로 다시 받는다.
 8. **점검**: `node $S/vpn-config.mjs doctor`가 `ok: true`인지 확인한다.
 9. **시험 연결**: "지금 한 번 연결해서 끝까지 확인할까요?"라고 묻고, 그렇다면 아래 "연결"을 진행한다.
 
-`secret-prompt`가 `cancelled`면 사용자가 취소한 것이다. 다시 띄울지 묻는다.
-
 ### 설정 바꾸기
 
-- "vpn 비밀번호 바꿨어" → 해당 프로필 `secret-prompt vpn:<별칭>`만 다시.
-- "Mac 암호 바꿨어" → `secret-prompt system … --verify-system`.
+- "vpn 비밀번호 바꿨어" → `node $S/vpn-config.mjs passwords <별칭…>` (해당 프로필 칸만 뜬다).
+- "Mac 암호 바꿨어" → `node $S/vpn-config.mjs passwords` (VPN 칸은 비워 두면 유지).
 - VPN 추가·아이디 변경·OTP 출처 변경 → `vpn-config.mjs show`로 현재 값을 읽고 바꾼 JSON을 `write`. 새 프로필이면 6단계도.
 
 ## 연결 / 프로필 전환
@@ -112,7 +115,8 @@ OTP 메일은 `otp.gmail.from`(기본 `dl_sslvpn_otp@navercorp.com`)에서 온�
 | 스크립트 | 하는 일 |
 |---|---|
 | `vpn-config.mjs discover\|write\|show\|doctor` | 설정 파일 관리와 점검 |
-| `helper.sh secret-prompt <account> <안내> [--verify-system]` | macOS 입력창(가림)으로 받아 Keychain에 저장. 값은 에이전트에게 보이지 않는다 |
+| `vpn-config.mjs passwords [별칭…] [--no-system]` | 설정된 프로필의 VPN 비밀번호와 Mac 암호를 한 입력창에서 받아 Keychain 저장(붙여넣기·보기·모두 같음). 별칭을 주면 그 프로필 칸만 |
+| `helper.sh secret-form` (stdin JSON) / `secret-prompt <account> <안내> [--verify-system]` | 입력창 도구 본체. 보통은 `passwords`를 쓴다 |
 | `helper.sh secret-store <account>` | stdin 값을 Keychain에 저장(기존 항목 이전용) |
 | `helper.sh secret-has <account>` | 항목 존재 여부 |
 | `helper.sh otp-check \| otp-senders \| otp-latest --since <unix초> [--sender] [--wait] [--pattern]` | 메시지 DB(`~/Library/Messages/chat.db`)에서 문자 OTP 읽기 |

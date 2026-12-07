@@ -114,7 +114,7 @@ async function login(key) {
     password = execFileSync('security', ['find-generic-password', '-s', SERVICE, '-a', profile.account, '-w'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).replace(/\n$/, '');
   } catch {
-    throw new Error(`Keychain item missing: ${SERVICE} / ${profile.account} — scripts/helper.sh secret-prompt ${profile.account} "${profile.name} VPN 비밀번호"`);
+    throw new Error(`Keychain item missing: ${SERVICE} / ${profile.account} — node scripts/vpn-config.mjs passwords ${profile.alias}`);
   }
   return evaluate(`(async () => {
     ${PAGE_HELPERS}

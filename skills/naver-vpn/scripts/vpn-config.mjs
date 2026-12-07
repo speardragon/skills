@@ -4,6 +4,9 @@
 //   node vpn-config.mjs write             stdin JSON을 검증해 저장(0600)
 //   node vpn-config.mjs show              현재 설정
 //   node vpn-config.mjs doctor            사용 전 점검. 실패 항목마다 fix 안내
+//   node vpn-config.mjs passwords [별칭...] [--no-system]
+//                                         설정된 프로필의 VPN 비밀번호 + Mac 암호를 한 입력창에서 받아 Keychain 저장
+//                                         (붙여넣기·보기·"모든 VPN 같음" 지원, 비운 칸은 기존 값 유지)
 // 다른 스크립트는 import { loadConfig, profile } 으로 쓴다.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync, chmodSync } from 'node:fs';
@@ -135,6 +138,24 @@ function write() {
   return { ok: true, path: CONFIG_PATH, config: cfg };
 }
 
+function passwords() {
+  const cfg = loadConfig();
+  const args = process.argv.slice(3);
+  const wanted = args.filter((a) => !a.startsWith('--'));
+  const aliases = wanted.length ? wanted : Object.keys(cfg.profiles);
+  const fields = aliases.map((alias) => {
+    const p = profile(cfg, alias);
+    return { account: p.account, title: `${p.name} VPN 비밀번호`, hint: `별칭 ${alias} · 아이디 ${p.id}`, group: 'vpn' };
+  });
+  if (!args.includes('--no-system') && !wanted.length) {
+    fields.push({ account: 'system', title: 'Mac 로그인 암호', hint: `${process.env.USER} — VPN 연결 때 뜨는 관리자 인증 창에 입력 · 저장할 때 검증`, group: 'system', verifySystem: true });
+  }
+  const r = spawnSync(join(SCRIPTS, 'helper.sh'), ['secret-form'], {
+    input: JSON.stringify({ title: 'naver-vpn 비밀번호', fields }), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'],
+  });
+  try { return JSON.parse(r.stdout); } catch { return { ok: false, error: r.stdout || 'secret-form failed' }; }
+}
+
 async function doctor() {
   const checks = [];
   const add = (name, ok, detail, fix) => checks.push({ name, ok, ...(detail && { detail }), ...(!ok && fix && { fix }) });
@@ -148,11 +169,11 @@ async function doctor() {
     for (const [alias, p] of Object.entries(cfg.profiles)) {
       add(`profile:${alias}`, names.has(p.name), `${p.name} / ${p.id}`, `앱에 "${p.name}" 프로필이 없음 — 앱에서 프로필을 받거나 설정 수정`);
       add(`keychain:vpn:${alias}`, keychainHas(SERVICE, `vpn:${alias}`), null,
-        `scripts/helper.sh secret-prompt vpn:${alias} "${p.name} VPN 비밀번호"`);
+        `node scripts/vpn-config.mjs passwords ${alias}`);
     }
   }
   add('keychain:system', keychainHas(SERVICE, 'system'), null,
-    'scripts/helper.sh secret-prompt system "Mac 로그인 암호" --verify-system');
+    'node scripts/vpn-config.mjs passwords');
   add('swiftc', spawnSync('which', ['swiftc'], { stdio: 'ignore' }).status === 0, null, 'xcode-select --install');
   const se = spawnSync('osascript', ['-e', 'tell application "System Events" to get name of first process'], { stdio: 'ignore', timeout: 15000 });
   add('accessibility', se.status === 0, 'osascript → System Events', '시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용(및 자동화)에서 이 터미널 앱 허용');
@@ -171,8 +192,8 @@ async function doctor() {
 const isMain = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   const cmd = process.argv[2];
-  const actions = { discover, write, doctor, show: () => loadConfig() };
-  if (!actions[cmd]) { console.error('usage: discover | write (stdin JSON) | show | doctor'); process.exit(64); }
+  const actions = { discover, write, doctor, passwords, show: () => loadConfig() };
+  if (!actions[cmd]) { console.error('usage: discover | write (stdin JSON) | show | doctor | passwords [alias...] [--no-system]'); process.exit(64); }
   try {
     const result = await actions[cmd]();
     console.log(JSON.stringify(result, null, 1));
