@@ -17,8 +17,16 @@ description: 'ray-brain에서 pool 아이템을 다른 코딩 에이전트(claud
 
 1. **pool 아이템**을 정한다. 없으면 `_templates/item.md`로 만든다. 비어 있으면(목표·할 일 없음) 먼저 채운다(AGENTS §2.5-2).
 2. **에이전트 종류와 모델은 매번 AskUserQuestion으로 묻는다.** 기본값을 두지 않는다. 선택지 예: claude(opus / sonnet / haiku), codex(모델은 `codex` 쪽 사용 가능 목록 기준). 작업 성격(조사·구현·리뷰)을 질문에 한 줄로 적어 판단을 돕는다.
-3. **읽기 전용 여부**도 필요하면 같이 묻는다. 읽기 전용이면 핸드오프에 "파일 수정·커밋·푸시·브랜치 변경 금지"를 적는다(별도 개념이나 이름은 두지 않는다).
-4. 레포가 이미 다른 작업에 물려 있으면 worktree로 분리한다(`git worktree add`). 완료 후 원본 레포에서 `git worktree remove`.
+3. **띄울 위치도 매번 같은 AskUserQuestion에서 묻는다** (2026-12-08 Ray 요청). 기본값을 두지 않는다. 전역 CLAUDE.md의 "herdr 패널/탭 vs 백그라운드 shell" 질문으로 대신하지 않는다. 대화형 일처럼 한쪽이 나아 보여도 추천 표시만 붙이고 반드시 묻는다.
+   - `이 세션의 hc run --bg`: 이 세션의 자식 터미널로 띄우고 화면은 열지 않는다(§2 그대로). Ray는 필요하면 hc 주소로 들어간다.
+   - `herdr 새 탭에 hc로`: `hc-cli` §1처럼 빈 셸 탭을 만든다.
+     - 탭 만들기: `herdr-app do tab.new --name "[<용도>]" --space <내 space> --folder <repo> --focus false`
+     - 응답의 터미널에 `hc label <t> item=pool/<파일>.md`
+     - `hc send <t> "claude --model <모델> --permission-mode bypassPermissions \"<아이템 절대경로> 읽고 진행해줘 …\""`
+     - 이 세션과 부모-자식 관계가 없다(내가 끝나도 살아 있음).
+   - 어느 쪽이든 §3 기록(agent·model·terminal·session)은 똑같이 한다.
+4. **읽기 전용 여부**도 필요하면 같이 묻는다. 읽기 전용이면 핸드오프에 "파일 수정·커밋·푸시·브랜치 변경 금지"를 적는다(별도 개념이나 이름은 두지 않는다).
+5. 레포가 이미 다른 작업에 물려 있으면 worktree로 분리한다(`git worktree add`). 완료 후 원본 레포에서 `git worktree remove`.
 
 ## 2. 발사
 
