@@ -12,3 +12,9 @@ Bash 도구를 호출할 때는 항상 `description`을 채우고, 한국어로 
 - herdr 선택 시: `hc-cli` 스킬 §1 절차로 실행(빈 셸 패널·탭을 `herdr-app do`로 만든 뒤 `hc send`로 명령 입력). 이전 `herdr pane|tab …` 명령은 쓰지 않는다. 실행 후 터미널 주소(`t7`)와 위치를 사용자에게 알리고, `hc wait --output`·`hc read`로 기동 확인.
 - `$HC_TERMINAL_ID`가 비어 있거나 `herdr-app status`가 실패하면 herdr 선택지를 빼고 백그라운드 shell로 진행(질문 생략).
 - 사용자가 요청에서 방식을 이미 지정했으면(예: "herdr 새 탭에 띄워줘") 다시 묻지 않고 그대로 따른다.
+
+HTML 파일을 만들어 달라는 요청(리포트·정리 문서·시각화·프로토타입·데모 등 단독 HTML 산출물)은 모두 `~/dev/html/<카테고리>/` 아래에 만든다. 작업 디렉터리·scratchpad·프로젝트 폴더에 두지 않는다.
+- 카테고리는 먼저 `ls ~/dev/html`로 기존 폴더를 보고 맞는 것을 재사용한다. 맞는 게 없을 때만 짧은 소문자 kebab-case 이름으로 새로 만든다(예: `aidt`, `reports`, `reading`, `prototypes`, `diagrams`, `personal`). 필요하면 한 단계 하위 폴더까지 쓴다(예: `aidt/csap`).
+- 파일명은 내용을 알 수 있는 kebab-case에, 날짜가 의미 있으면 `YYYY-MM-DD-` 접두사를 붙인다.
+- 만든 뒤 전체 절대 경로를 알려 준다.
+- 예외: 프로젝트 코드의 일부인 HTML(앱 템플릿·정적 페이지·테스트 픽스처 등)은 그 프로젝트 안에 둔다.
