@@ -22,6 +22,7 @@
 | `herdr-agent`              | herdr 안에서 새 탭·분할·워크스페이스에 코딩 에이전트를 띄움   |
 | `herdr-cli`                | herdr를 내부에서 제어 (워크스페이스·탭·분할·에이전트 관리)    |
 | `html`                     | 자기완결형 단일 HTML 아티팩트 생성 — 리포트·랜딩페이지 등 라우터 |
+| `edu-shorts`               | PPT형 9:16 교육 쇼츠 — Typecast 필재(폴백 edge-tts) 내레이션 + Remotion 렌더·검증 |
 | `design-artifact`          | HTML 아티팩트용 비주얼 크리에이티브 디렉션(팔레트·타이포·레이아웃) |
 | `html-wireframe`           | 저충실도 HTML 와이어프레임 — 정보구조·내비게이션·플로우 검증  |
 | `html-prototype`           | 인터랙티브 HTML 목업·프로토타입                               |

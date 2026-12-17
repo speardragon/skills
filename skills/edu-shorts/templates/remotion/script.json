@@ -1,0 +1,40 @@
+{
+  "topic": "좋은 커밋 메시지 30초 정리",
+  "category": "개발",
+  "series": "",
+  "footer": "개발 습관 30초 정리",
+  "slides": [
+    {
+      "tag": "개발 습관 30초",
+      "title": "커밋 메시지,\n대충 쓰고 계세요?",
+      "highlight": "대충",
+      "subtitle": "석 달 뒤의 나는 기억하지 못합니다",
+      "narration": "커밋 메시지, 혹시 대충 쓰고 계세요? 석 달 뒤의 나는 왜 고쳤는지 기억하지 못합니다.",
+      "diagram": {"type": "hook", "emoji": "📝", "keywords": [{"text": "수정", "cue": "대충"}, {"text": "fix", "cue": "대충"}, {"text": "왜?", "cue": "기억하지"}], "badge": "?"}
+    },
+    {
+      "tag": "STEP 01",
+      "title": "무엇이 아니라\n왜를 적습니다",
+      "highlight": "왜",
+      "subtitle": "무엇을 바꿨는지는 코드가 말해 줍니다",
+      "narration": "무엇을 바꿨는지는 코드가 이미 말해 줍니다. 메시지에는 왜 바꿨는지를 적어야 합니다.",
+      "diagram": {"type": "compare", "left": {"label": "나쁜 예", "tone": "bad", "items": ["버그 수정", "코드 변경"], "cue": "무엇을"}, "right": {"label": "좋은 예", "tone": "good", "items": ["빈 목록일 때 404 대신 [] 반환", "학습맵 없는 반 오류 해결"], "cue": "왜"}}
+    },
+    {
+      "tag": "STEP 02",
+      "title": "제목 한 줄, 빈 줄,\n그리고 본문",
+      "highlight": "빈 줄",
+      "subtitle": "제목은 50자 안쪽으로",
+      "narration": "형식은 간단합니다. 제목 한 줄, 빈 줄 하나, 그리고 이유를 담은 본문입니다.",
+      "diagram": {"type": "steps", "items": [{"icon": "🏷️", "label": "제목 한 줄", "note": "50자 안쪽", "cue": "제목"}, {"icon": "↩️", "label": "빈 줄", "cue": "빈"}, {"icon": "📄", "label": "본문", "note": "왜 바꿨나", "cue": "본문"}]}
+    },
+    {
+      "tag": "체크리스트",
+      "title": "올리기 전에\n세 가지만 확인",
+      "highlight": "세 가지",
+      "subtitle": "습관이 되면 10초면 끝나요",
+      "narration": "올리기 전에 세 가지만 확인하세요. 이유를 적었는지, 티켓 번호를 붙였는지, 그리고 한 커밋에 한 가지만 담았는지.",
+      "diagram": {"type": "checklist", "items": [{"text": "왜 바꿨는지 적었나", "cue": "이유를"}, {"text": "티켓 번호를 붙였나", "cue": "티켓"}, {"text": "한 커밋에 한 가지만", "cue": "담았는지"}]}
+    }
+  ]
+}
